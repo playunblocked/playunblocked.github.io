@@ -8,3 +8,4 @@ Disallow: /embed
 Disallow: /test-home
 
 Sitemap: https://playunblocked.github.io/sitemap.xml
+Sitemap: https://playunblocked.github.io/sitemap_index.xml
