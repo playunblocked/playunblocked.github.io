@@ -50,6 +50,12 @@ body::before {
     grid-row: span 1;
 }
 
+/* Discord vertical banner: 1x3 right below header-placeholder */
+.discord-banner-desktop {
+    grid-column: 1 / span 1;
+    grid-row: 2 / span 3;
+}
+
 /* ≥ 1920px: header 2×1 */
 @media (min-width: 1920px) {
     .header-tile {
