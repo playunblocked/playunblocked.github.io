@@ -205,7 +205,7 @@ img {
 .mosaic-wrapper {
     padding: var(--pad) var(--pad);
     position: relative;
-    z-index: 10;
+    z-index: 20;
 }
 
 /* ===== MOSAIC GRID ===== */
