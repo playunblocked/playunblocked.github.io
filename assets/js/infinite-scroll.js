@@ -21,6 +21,12 @@ if (!window.__infiniteScrollBound) {
 function initInfiniteScroll() {
     window.__infiniteScrollRanInitial = true;
 
+    // DOMContentLoaded and astro:page-load can both fire for the same grid.
+    // Keep its listeners and pagination offset intact on the second call.
+    const mosaicWrapper = document.querySelector('main.mosaic-wrapper');
+    const mosaicGrid = mosaicWrapper?.querySelector('.mosaic-grid');
+    if (mosaicGrid?.dataset.infiniteScrollInit === '1') return;
+
     // Disconnect any previous observer from prior page
     if (window.__infiniteScrollObserver) {
         window.__infiniteScrollObserver.disconnect();
@@ -88,9 +94,7 @@ function initInfiniteScroll() {
     let currentOffset = initialOffset;
     const LOAD_MORE_COUNT = 60;
     
-    const mosaicWrapper = document.querySelector('main.mosaic-wrapper');
-    const mosaicGrid = mosaicWrapper ? mosaicWrapper.querySelector('.mosaic-grid') : null;
-    if (!mosaicWrapper || !mosaicGrid || mosaicGrid.dataset.infiniteScrollInit === '1') {
+    if (!mosaicGrid) {
         return;
     }
     mosaicGrid.dataset.infiniteScrollInit = '1';
@@ -129,7 +133,7 @@ function initInfiniteScroll() {
         }
         const [colSpan, rowSpan] = size.split('x').map(Number);
         const large = size === '3x3' ? ' tile-3x3' : (size === '2x2' ? ' tile-large' : '');
-        
+
         tile.className = `game-tile${large}`;
         tile.href = `/g/${game.slug}`;
         tile.style.gridColumn = `span ${colSpan}`;
@@ -213,7 +217,7 @@ function initInfiniteScroll() {
     
     // Load more games from API
     const loadMoreGames = async () => {
-        if (isLoading || !hasMore) {
+        if (!mosaicGrid.isConnected || isLoading || !hasMore) {
             return;
         }
         
@@ -258,6 +262,8 @@ function initInfiniteScroll() {
                 }
             }
             
+            // A previous page's response must not change the new page's listeners.
+            if (!mosaicGrid.isConnected) return;
             if (!data.games || data.games.length === 0) {
                 hasMore = false;
                 console.log('✅ No more games');
@@ -314,7 +320,7 @@ function initInfiniteScroll() {
                 // Check if user is still near the bottom of games
                 requestAnimationFrame(checkScrollFallback);
             }
-            
+
         } catch (error) {
             console.error('❌ Error loading games:', error);
         } finally {
@@ -330,7 +336,7 @@ function initInfiniteScroll() {
         if (sentinel && sentinel.parentNode) {
             sentinel.remove();
         }
-        if (window.__infiniteScrollHandler) {
+        if (window.__infiniteScrollHandler === handleScroll) {
             window.removeEventListener('scroll', window.__infiniteScrollHandler);
             window.removeEventListener('touchmove', window.__infiniteScrollHandler);
             window.__infiniteScrollHandler = null;
@@ -341,7 +347,7 @@ function initInfiniteScroll() {
     // Checks if the user is within 1500px of the last game tile or the category boundary
     const checkScrollFallback = () => {
         if (isLoading || !hasMore) return;
-        
+
         const gameTiles = mosaicGrid.querySelectorAll('.game-tile');
         const lastTile = gameTiles.length > 0 ? gameTiles[gameTiles.length - 1] : null;
         if (lastTile) {
@@ -352,7 +358,7 @@ function initInfiniteScroll() {
                 return;
             }
         }
-        
+
         // Also check if approaching page bottom
         const scrollY = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
         const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
